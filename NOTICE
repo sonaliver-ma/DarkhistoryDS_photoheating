@@ -1,0 +1,20 @@
+DarkHistory-DS 
+
+This repository contains a modified version of DarkHistory:
+https://github.com/hongwanliu/DarkHistory
+
+The code is based on the T_igm_temperature_constraints branch.
+
+Original DarkHistory code:
+Copyright (c) 2017 Hongwan Liu
+Licensed under the MIT License.
+
+Modifications by Sonali Verma, 2026.
+
+This repository is an independent modification and is not an official release of the original DarkHistory project.
+
+The original DarkHistory software is described in:
+
+H. Liu, G. W. Ridgway, and T. R. Slatyer,
+"DarkHistory: A code package for calculating modified cosmic ionization and thermal histories with dark matter and other exotic energy injections,"
+arXiv:1904.09296.
