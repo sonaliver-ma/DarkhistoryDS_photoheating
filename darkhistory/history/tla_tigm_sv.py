@@ -121,6 +121,14 @@ def get_history(
     The actual differential equation that we solve is expressed in terms of y = arctanh(f*(x - f)), where f = 0.5 for x = xHII, and f = nHe/nH * 0.5 for x = xHeII or xHeIII, where nHe/nH is approximately 0.083.
 
     """
+    #SV: heat_switch warning to not allow user to put low DeltaT, else the reion cooling rates make solution unstable
+    min_DeltaT = 2e4 * phys.kB
+
+    if heat_switch and (DeltaT is None or DeltaT < min_DeltaT):
+        raise ValueError(
+            "The supported photoheating model requires DeltaT >= 2e4 K. "
+            "Use heat_switch=False for the conservative history."
+        )
 
     # Defines the f(z) functions, which return a constant, 
     # if the input fz's are floats. 
@@ -682,8 +690,18 @@ def get_history(
                 _f_heating(rs, xHI, xHeI, xHeII) * inj_rate
             ) / (3/2 * nH * (1 + chi + xe))
             #print('DM after: ', dm_heating_rate, inj_rate)
-
-            reion_cooling = phys.dtdz(rs) * (
+            
+            #SV added this to avoid the blow up in recomb cooling rate which are not valid for Tm < 1 K roughly
+            if heat_switch and T_m < phys.kB:  # phys.kB eV corresponds to 1 K
+                raise RuntimeError(
+                    "The atomic recombination-cooling fit is being evaluated below "
+                    f"its 1 K validity limit: Tm={T_m/phys.kB:.3e} K at "
+                    f"1+z={rs:.3f}. Increase DeltaT or use heat_switch=False."
+                )
+            #SV added the if otherwise recomb_rate is out of Tm validity range if Tm is too low for
+            #conservative scenario
+            reion_cooling = (
+                phys.dtdz(rs) * (
                 reion.recomb_cooling_rate(
                     xHII, xHeII, xHeIII, T_m, rs
                 )
@@ -697,7 +715,52 @@ def get_history(
                     xHII, xHeII, xHeIII, T_m, rs
                 )
             ) / (3/2 * nH * (1 + chi + xe))
-           # print('reion_cooling, dm heat, reion_heat %0.3f, %0.3f, %0.3f' % (reion_cooling, dm_heating_rate, reion_heating))
+            if heat_switch 
+            else 0.0
+            )
+        
+
+        
+
+            #SV: print each cooling rate to track nan values
+            # recomb_raw = reion.recomb_cooling_rate(
+            #      xHII, xHeII, xHeIII, T_m, rs
+            #     )
+            # coll_ion_raw = reion.coll_ion_cooling_rate(
+            #      xHII, xHeII, xHeIII, T_m, rs
+            #     )
+            # coll_exc_raw = reion.coll_exc_cooling_rate(
+            #      xHII, xHeII, xHeIII, T_m, rs
+            #     )
+            # brem_raw = reion.brem_cooling_rate(
+            #      xHII, xHeII, xHeIII, T_m, rs
+            #     )
+
+            
+            #SV set this 
+            #reion_cooling = 0
+
+            #print('reion_cooling, dm heat, reion_heat %0.3f, %0.3f, %0.3f' % (reion_cooling, dm_heating_rate, reion_heating))
+            # print(
+            #     f'rs={rs:.8e}, z={rs-1:.8e}, Tm={T_m:.8e}, '
+            #     f'adiabatic={adiabatic_cooling_rate:.8e}, '
+            #     f'compton={compton_rate:.8e}, '
+            #     f'dm_heat={dm_heating_rate:.8e}, '
+            #     f'reion_cooling={reion_cooling:.8e}, '
+            #     f'reion_heat={reion_heating:.8e}',
+            #     flush=True,
+            # )
+
+            # print(
+            #     f'rs={rs:.8e}, '
+            #     f'Tm={T_m:.8e}, Tm_K={T_m/phys.kB:.8e}, '
+            #     f'recomb_raw={recomb_raw:.8e}, '
+            #     f'coll_ion_raw={coll_ion_raw:.8e}, '
+            #     f'coll_exc_raw={coll_exc_raw:.8e}, '
+            #     f'brem_raw={brem_raw:.8e}, '
+            #     f'compton={compton_rate:.8e}', 
+            #     flush=True,
+            # )
 
             #if rs<7.25:
             #    if(xe>(1+phys.chi)*0.99):
@@ -705,9 +768,14 @@ def get_history(
             #    else:
             #        print(rs, T_m, reion_heating)
 
+            #SV: added spcies_change_rate which was missing for photoheating branch
+            species_change_rate = - T_m / (1+chi+xe) * dxe_dz(rs)
+            #species_change_rate = 0
+
             return 1 / T_m * (
                 adiabatic_cooling_rate + compton_rate 
                 + dm_heating_rate + reion_cooling + reion_heating
+                + species_change_rate
             )
         return [
             dlogT_dz(var[0], rs),
@@ -813,6 +881,34 @@ def get_history(
                     xHII, xHeII, xHeIII(yHeIII), T_m, rs
                 )
             ) / (3/2 * nH * (1 + chi + xe))
+
+            #SV added this to avoid the blow up in recomb cooling rate which are not valid for Tm < 1 K roughly
+            # if heat_switch and T_m < phys.kB:  # phys.kB eV corresponds to 1 K
+            #     raise RuntimeError(
+            #     "The atomic recombination-cooling fit is being evaluated below "
+            #     f"its 1 K validity limit: Tm={T_m/phys.kB:.3e} K at "
+            #     f"1+z={rs:.3f}. Increase DeltaT or use heat_switch=False."
+            # )
+            
+            #SV added this similar to fixed_xe case
+            # reion_cooling = (
+            #     phys.dtdz(rs) * (
+            #     reion.recomb_cooling_rate(
+            #     xHII, xHeII, xHeIII(yHeIII), T_m, rs
+            #     )
+            #     + reion.coll_ion_cooling_rate(
+            #     xHII, xHeII, xHeIII(yHeIII), T_m, rs
+            #     )
+            #     + reion.coll_exc_cooling_rate(
+            #         xHII, xHeII, xHeIII(yHeIII), T_m, rs
+            #     )
+            #     + reion.brem_cooling_rate(
+            #         xHII, xHeII, xHeIII(yHeIII), T_m, rs
+            #     )) / (3/2 * nH * (1 + chi + xe))
+            #     if heat_switch 
+            #     else 0.0
+            # )
+
             #print('reion_cooling, dm heat, reion_heat %0.3f, %0.3f, %0.3f' % (reion_cooling, dm_heating_rate, reion_heating))
 
             #if rs<7.25:
@@ -820,10 +916,14 @@ def get_history(
             #        print('EQ: ', rs, alpha_bk, T_m, reion_heating)
             #    else:
             #        print(rs, T_m, reion_heating)
+            
+            #SV: added spcies_change_rate which was missing for photoheating branch
+            #species_change_rate = - T_m / (1+chi+xe) * dxe_dz(rs)
+            #species_change_rate = 0
 
             return 1 / T_m * (
                 adiabatic_cooling_rate + compton_rate 
-                + dm_heating_rate + reion_cooling + reion_heating
+                + dm_heating_rate + reion_cooling + reion_heating 
             )
 
         def dyHeIII_dz(log_T_m, yHeIII, rs):
@@ -1064,9 +1164,10 @@ def get_history(
         #    soln[:, 2] = np.array(
         #        [xe_reion_func(rs) for rs in rs_vec]
         #    ) * (phys.chi / (1. + phys.chi))
+        #SV: Temporarily disabled to test the high-redshift LSODA warning.
 
-        soln[soln[:,1]>1-re_resid_frac,1] = 1-re_resid_frac
-        soln[soln[:,2]>phys.chi*(1-re_resid_frac),2] = phys.chi*(1-re_resid_frac)
+        #soln[soln[:,1]>1-re_resid_frac,1] = 1-re_resid_frac
+        #soln[soln[:,2]>phys.chi*(1-re_resid_frac),2] = phys.chi*(1-re_resid_frac)
 
 
         return zstar_switch, soln
