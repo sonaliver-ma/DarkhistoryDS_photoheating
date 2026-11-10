@@ -10,7 +10,7 @@ import time
 import pickle
 import sys
 import logging
-
+import os
 import numpy as np
 from scipy.interpolate import interp1d
 from scipy.special import zeta
@@ -111,15 +111,15 @@ chi         = nHe/nH
 
 
 
-def timeit(func):
-    def wrapper(*args, **kwargs):
-        start = time.perf_counter()
-        result = func(*args, **kwargs)
-        end = time.perf_counter()
-        elapsed = end - start
-        print(f'Time taken: {elapsed:.6f} seconds')
-        return result
-    return wrapper
+# def timeit(func):
+#     def wrapper(*args, **kwargs):
+#         start = time.perf_counter()
+#         result = func(*args, **kwargs)
+#         end = time.perf_counter()
+#         elapsed = end - start
+#         print(f'Time taken: {elapsed:.6f} seconds')
+#         return result
+#     return wrapper
 
 
 
@@ -346,16 +346,18 @@ def inj_rate(inj_type, rs, mDM=None, sigmav=None, lifetime=None):
 ###############################################
 
 
-def time(z_start, z_max=5e4, num=100000):
+def time(rs_start, rs_max=5e4, num=100000):
 
     """
-    Computes the integral of -dtdz, giving time in s at any redshift z_start.
+    Gives cosmic age [s] at any rs_start = 1 + z
+
+    by integrating dtdz(), corresponds to t(z)
     
     Parameters
     ----------
-    z_start : float
-        redshift of interest
-    z_max : float, optional
+    rs_start : float
+        redshift of interest 1+ z
+    rs_max : float, optional
         Upper bound of the integration
     num : int, optional
         Number of points in the linspace grid (default 100000).
@@ -366,18 +368,29 @@ def time(z_start, z_max=5e4, num=100000):
         
     """
 
-    z_array = np.linspace(z_start, z_max, num=num)
-    dtbydz_array = dtdz(z_array)
+    rs_array = np.linspace(rs_start, rs_max, num=num)
     
-    return np.trapz(-dtbydz_array, z_array)
+    return np.trapz(-dtdz(rs_array), rs_array)
 
-#======== SV: MAKE SURE THE ABOVE IS CORRECT, WE ARE EXPONENTIALLY SENSITIVE TO t[s]=========#
 
 #======== SV: making an interpolation function for time[s] ========#
+#SV corrected the time_grid
+#time_data = np.loadtxt('/Users/sonali/Projects/project_dmdecay/DarkHistory-master/examples/time_grid.txt')
+#time_at_rs = interp1d(time_data.T[0], time_data.T[1])
+time_grid_path = os.path.join(
+    os.path.dirname((__file__)), 
+    "data","time_grid.txt"
+)
 
-time_data = np.loadtxt('/Users/sonali/Projects/project_dmdecay/DarkHistory-master/examples/time_grid.txt')
-time_func = interp1d(time_data.T[0], time_data.T[1])
+with open(time_grid_path, "r") as f:
+    time_data = np.loadtxt(f)
 
+#gives time as a function of rs = 1 + z from rs=1 to rs=5000
+time_func = interp1d(
+    time_data[:, 0],
+    time_data[:, 1],
+    bounds_error=True,
+)
 
 def inj_rate_ds(rs, fDS = None,lifetime=None):
 
@@ -398,10 +411,12 @@ def inj_rate_ds(rs, fDS = None,lifetime=None):
         The dE/dV_dt injection rate in eV cm\ :sup:`-3`\ s\ :sup:`-1`\ .
 
     """
+       
+    # This is the cosmic age at physical redshift z = rs - 1.
+    t = time_func(rs)
+    #t = time_at_rs(rs)
 
-    #SV commented the exp to reproduce DM case for DH with constant factor suppression for short lifetime [15.10.25]
-    #return fDS*rho_DM*rs**3/lifetime
-    return np.exp(-time_func(rs-1)/lifetime)*fDS*rho_DM*rs**3/lifetime
+    return np.exp(-t/lifetime)*fDS*rho_DM*rs**3/lifetime
     
 #########################################################################
 
