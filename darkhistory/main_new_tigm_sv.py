@@ -80,6 +80,12 @@ def evolve(
         Final redshift :math:`(1+z)` to evolve to. Default is 1+z = 4. 
     reion_switch : bool
         Reionization model included if *True*, default is *False*. 
+    heat_switch : bool
+        reionization heating model included if *True*
+    DeltaT : float, optional
+        input of heat injected during reionization from astrophys. sources [eV]
+    alpha_bk: float, optional
+        power-law intensity index of ionizing background during reionization from astrophys. sources
     helium_TLA : bool
         If *True*, the TLA is solved with helium. Default is *False*.
     reion_rs : float, optional
@@ -148,7 +154,13 @@ def evolve(
 
 
     """
-    
+
+    if heat_switch and (DeltaT is None or DeltaT <= 0):
+        raise ValueError(
+            "heat_switch=True requires DeltaT > 0. "
+            "Use heat_switch=False for the conservative history."
+        )
+
     #########################################################################
     #########################################################################
     # Input                                                                 #
@@ -706,12 +718,13 @@ def evolve(
             [Tm_arr[-1], x_arr[-1,0], x_arr[-1,1], x_arr[-1,2]]
         )
 
-
+        #SV: modified the injection_rate here, had to plug the long-lived particle one 
+        #else we have twice the exp(-t/tau)
         # Solve the TLA for x, Tm for the *next* step. 
         zstar_switch, new_vals = tla.get_history(
             np.array([rs, next_rs]), init_cond=init_cond_TLA,
             f_H_ion=f_H_ion, f_H_exc=f_exc, f_heating=f_heat,
-            injection_rate=rate_func_eng,
+            injection_rate=rate_func_eng_unclustered_sv,
             reion_switch=reion_switch, reion_rs=reion_rs, 
             reion_method=reion_method, heat_switch=heat_switch, DeltaT=DeltaT, alpha_bk=alpha_bk,
             photoion_rate_func=photoion_rate_func,
