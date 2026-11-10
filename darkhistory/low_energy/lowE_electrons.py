@@ -162,11 +162,11 @@ def compute_fs(MEDEA_interp, spec_elec, xe, dE_dVdt_inj, dt):
     totengList_sv = spec_elec.eng * spec_elec.N *  (phys.nB * rs**3 / dt) #removing the dE_dVdt_inj from here
     En_deposited_sv = np.array([np.sum(totengList_sv * fracs) for fracs in np.transpose(fracs_grid)])
 
-    with open(f"/Users/sonali/Projects/project_dmdecay/DarkHistory-master/output/fc_check_out1.txt", "a") as f:
-        print(f'this is the log_10 of deposited energy at redshift: {rs}: {np.array([np.log10(En_deposited_sv[4]), np.log10(En_deposited_sv[1]), np.log10(En_deposited_sv[2])])} and {np.log10(dE_dVdt_inj)} is the log_10 of injected energy',file=f)
+    #with open(f"/Users/sonali/Projects/project_dmdecay/DarkHistory-master/output/fc_check_out1.txt", "a") as f:
+    #    print(f'this is the log_10 of deposited energy at redshift: {rs}: {np.array([np.log10(En_deposited_sv[4]), np.log10(En_deposited_sv[1]), np.log10(En_deposited_sv[2])])} and {np.log10(dE_dVdt_inj)} is the log_10 of injected energy',file=f)
     
-    with open(f"/Users/sonali/Projects/project_dmdecay/DarkHistory-master/output/fc_check_out3.txt", "a") as f:
-        print(f'this is the fraction of energy deposited at z: {rs}: {np.transpose(fracs_grid)}',file=f)
+    #with open(f"/Users/sonali/Projects/project_dmdecay/DarkHistory-master/output/fc_check_out3.txt", "a") as f:
+    #    print(f'this is the fraction of energy deposited at z: {rs}: {np.transpose(fracs_grid)}',file=f)
     #for fracs in np.transpose(fracs_grid):
     #    print(rs, fracs, np.sum(totengList * fracs)) 
     #print(rs, f_elec)
