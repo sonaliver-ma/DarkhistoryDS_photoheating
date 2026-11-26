@@ -212,9 +212,10 @@ def get_history(
             return 1.
 
     def _injection_rate(rs):
-
+        #SV: needs the long-lived DM injection rate here for the correct nomalisation of fc
         if DM_process == 'decay':
-            return phys_sv.inj_rate_ds(rs, fDS=fDS, lifetime=lifetime)
+            #return phys_sv.inj_rate_ds(rs, fDS=fDS, lifetime=lifetime)
+            return fDS * phys.inj_rate('decay', rs, mDM=mDM, lifetime=lifetime)
         elif DM_process == 'swave':
             return (
                 phys.inj_rate(DM_process, rs, mDM=mDM, sigmav=sigmav)
