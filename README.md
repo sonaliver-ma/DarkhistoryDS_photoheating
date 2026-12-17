@@ -1,6 +1,6 @@
 # DarkHistory-DS
 
-DarkHistory-DS is a modified version of DarkHistory for computing the thermal and ionization history of the Universe in the presence of energy injection from decaying, long-lived dark-sector particles.
+DarkHistory-DS is a modified version of DarkHistory for computing the thermal and ionization history of the Universe in the presence of energy injection from decaying, long-lived dark-sector particles. The code is under active development, and updates incorporating the latest analysis presented in our work are forthcoming.
 
 This code was developed for the analysis presented in:
 
@@ -45,13 +45,6 @@ DarkHistory package.
 
 Please follow the data download and configuration instructions in the
 [original DarkHistory repository](https://github.com/hongwanliu/DarkHistory).
-
-## Reproducing the Paper Results
-
-The Jupyter notebook
-[`examples/DSphotoheating_results.ipynb`](examples/DSphotoheating_results.ipynb)
-demonstrates how to run DarkHistory-DS and reproduce
-selected results from the paper.
 
 ## Citation
 
